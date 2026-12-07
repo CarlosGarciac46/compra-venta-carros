@@ -1,21 +1,4 @@
-# AutoMarket — Sistema de compra y venta de carros
-
-Proyecto Final · Minería de Datos (C3) · ULEAM Extensión El Carmen
-Integrantes: Carlos David García Cano · Cristopher Randy Romero Otoya · Carlos Alfredo Molina Mecias
-
-Aplicación web (PHP + MySQL) para publicar vehículos, registrar usuarios, administrar el inventario y controlar las transacciones de compra-venta.
-
-## Tecnologías
-PHP 8+ (PDO) · MySQL 8.0.16+ o MariaDB 10.2+ (por los `CHECK`) · HTML/CSS/JS sin librerías · WAMP
-
-## Estructura
-```
-config/      conexión a la BD (config.php)
-database/    schema.sql (DDL) · seed.sql (carga masiva, 3.136 registros) · audit.sql (auditoría) · generar_seed.py
-docs/        DER.png / DER.mmd · diccionario_datos.md · bitacora_ia.md
-public/      aplicación (index, vehiculos, usuarios, transacciones, catalogo) + assets
-src/         bootstrap.php (conexión, utilidades, layout)
-```
+# Sistema de compra y venta de carros
 
 ## Cómo ejecutarlo en WAMP
 1. **Clonar** dentro de la carpeta `www` de WAMP:
