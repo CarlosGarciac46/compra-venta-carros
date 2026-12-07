@@ -1,0 +1,62 @@
+erDiagram
+    USUARIOS ||--o{ VEHICULOS : "publica (vendedor)"
+    USUARIOS ||--o{ TRANSACCIONES : "compra (comprador)"
+    MARCAS ||--o{ MODELOS : "tiene"
+    MODELOS ||--o{ VEHICULOS : "clasifica"
+    VEHICULOS ||--o{ FOTOS_VEHICULO : "tiene"
+    VEHICULOS ||--o{ TRANSACCIONES : "se negocia en"
+
+    USUARIOS {
+        int id_usuario PK
+        varchar nombre
+        varchar apellido
+        char cedula UK
+        varchar email UK
+        char telefono
+        varchar ciudad
+        enum rol
+        tinyint activo
+        datetime fecha_registro
+    }
+    MARCAS {
+        int id_marca PK
+        varchar nombre UK
+        varchar pais_origen
+    }
+    MODELOS {
+        int id_modelo PK
+        int id_marca FK
+        varchar nombre
+        enum tipo
+    }
+    VEHICULOS {
+        int id_vehiculo PK
+        int id_vendedor FK
+        int id_modelo FK
+        varchar placa UK
+        smallint anio
+        decimal precio
+        int kilometraje
+        varchar color
+        enum transmision
+        enum combustible
+        enum estado
+        varchar ciudad
+        varchar descripcion
+        datetime fecha_publicacion
+    }
+    FOTOS_VEHICULO {
+        int id_foto PK
+        int id_vehiculo FK
+        varchar url
+        tinyint es_principal
+    }
+    TRANSACCIONES {
+        int id_transaccion PK
+        int id_vehiculo FK
+        int id_comprador FK
+        decimal precio_final
+        enum metodo_pago
+        enum estado
+        datetime fecha_transaccion
+    }
