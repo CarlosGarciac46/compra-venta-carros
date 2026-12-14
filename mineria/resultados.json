@@ -1,0 +1,256 @@
+{
+  "preparacion": {
+    "registros": 800,
+    "nulos": {
+      "precio": 0,
+      "anio": 0,
+      "kilometraje": 0
+    },
+    "atipicos_iqr": {
+      "precio": {
+        "q1": 5650.0,
+        "q3": 13912.5,
+        "limite_sup": 26306.25,
+        "limite_inf": -6743.75,
+        "n": 38
+      },
+      "kilometraje": {
+        "q1": 69597.5,
+        "q3": 152937.0,
+        "limite_sup": 277946.25,
+        "limite_inf": -55411.75,
+        "n": 10
+      }
+    },
+    "precio_atipicos_top": {
+      "Toyota": 13,
+      "Jeep": 7,
+      "Ford": 5,
+      "Kia": 3,
+      "Honda": 3
+    }
+  },
+  "regresion": {
+    "resultados": {
+      "Ridge": {
+        "mejores_parametros": {
+          "alpha": 0.1
+        },
+        "cv_rmse": 3248.0291609194555,
+        "train": {
+          "r2": 0.831308110381278,
+          "rmse": 3205.2512391206146
+        },
+        "test": {
+          "r2": 0.7711844982581525,
+          "rmse": 4224.395847722476,
+          "mae": 1993.9323503636188,
+          "mape": 19.331126074545466
+        }
+      },
+      "Random_Forest": {
+        "mejores_parametros": {
+          "max_depth": 12,
+          "min_samples_leaf": 1,
+          "n_estimators": 400
+        },
+        "cv_rmse": 3545.5449391753564,
+        "train": {
+          "r2": 0.9609449049263363,
+          "rmse": 1542.2466121797356
+        },
+        "test": {
+          "r2": 0.6853217849703539,
+          "rmse": 4953.991125714516,
+          "mae": 2088.9338645865455,
+          "mape": 18.489260032215526
+        }
+      }
+    },
+    "ganador": "Ridge",
+    "importancias": [
+      {
+        "variable": "edad",
+        "importancia": 0.6684988098341095
+      },
+      {
+        "variable": "tipo",
+        "importancia": 0.286463672831765
+      },
+      {
+        "variable": "marca",
+        "importancia": 0.2395003125467987
+      },
+      {
+        "variable": "kilometraje",
+        "importancia": 0.053916044615160065
+      },
+      {
+        "variable": "f_unico_dueno",
+        "importancia": 0.004686321869717102
+      },
+      {
+        "variable": "combustible",
+        "importancia": 0.0038784619289178647
+      },
+      {
+        "variable": "f_sin_choques",
+        "importancia": 0.002763551809810516
+      },
+      {
+        "variable": "f_aire",
+        "importancia": 0.0005662013491287366
+      },
+      {
+        "variable": "f_llantas_nuevas",
+        "importancia": 0.00032581817779435694
+      },
+      {
+        "variable": "transmision",
+        "importancia": 5.391359578104105e-05
+      }
+    ]
+  },
+  "agrupamiento": {
+    "k": 3,
+    "silueta_por_k": {
+      "2": 0.4491893029069516,
+      "3": 0.3907256649508106,
+      "4": 0.36446162066222293,
+      "5": 0.34923100597755885,
+      "6": 0.31453708022526705,
+      "7": 0.2985224399790627,
+      "8": 0.3148057524237802
+    },
+    "silueta": 0.3907256649508106,
+    "varianza_pca": 0.9566081058930725,
+    "perfil": [
+      {
+        "cluster": 0,
+        "n": 368,
+        "precio_medio": 9514.130434782608,
+        "edad_media": 7.855978260869565,
+        "km_medio": 93739.33695652174,
+        "vendidos": 37.5,
+        "tipo_frecuente": "suv",
+        "nombre": "Gama media"
+      },
+      {
+        "cluster": 1,
+        "n": 270,
+        "precio_medio": 5754.814814814815,
+        "edad_media": 14.096296296296297,
+        "km_medio": 182861.52592592593,
+        "vendidos": 40.0,
+        "tipo_frecuente": "suv",
+        "nombre": "Económicos de alto kilometraje"
+      },
+      {
+        "cluster": 2,
+        "n": 162,
+        "precio_medio": 23259.567901234568,
+        "edad_media": 3.8703703703703702,
+        "km_medio": 49196.246913580246,
+        "vendidos": 35.18518518518518,
+        "tipo_frecuente": "suv",
+        "nombre": "Premium recientes"
+      }
+    ]
+  },
+  "clasificacion": {
+    "resultados": {
+      "Regresion_Logistica": {
+        "mejores_parametros": {
+          "C": 1
+        },
+        "cv_auc": 0.5102212153518123,
+        "test": {
+          "precision": 0.4722222222222222,
+          "recall": 0.5573770491803278,
+          "f1": 0.5112781954887218,
+          "roc_auc": 0.5801350048216009,
+          "matriz": {
+            "tn": 47,
+            "fp": 38,
+            "fn": 27,
+            "tp": 34
+          }
+        }
+      },
+      "Random_Forest": {
+        "mejores_parametros": {
+          "max_depth": 3,
+          "min_samples_leaf": 5,
+          "n_estimators": 300
+        },
+        "cv_auc": 0.5140187418250882,
+        "test": {
+          "precision": 0.391304347826087,
+          "recall": 0.4426229508196721,
+          "f1": 0.4153846153846154,
+          "roc_auc": 0.5471552555448409,
+          "matriz": {
+            "tn": 43,
+            "fp": 42,
+            "fn": 34,
+            "tp": 27
+          }
+        }
+      }
+    },
+    "ganador": "Regresion_Logistica",
+    "base_mayoritaria": 0.5826446280991735,
+    "datos": {
+      "n": 726,
+      "vendidos": 303,
+      "disponibles": 423
+    },
+    "importancias": [
+      {
+        "variable": "marca",
+        "importancia": 0.08970106075216976
+      },
+      {
+        "variable": "precio",
+        "importancia": 0.06889103182256512
+      },
+      {
+        "variable": "tipo",
+        "importancia": 0.0578206364513019
+      },
+      {
+        "variable": "combustible",
+        "importancia": 0.03259402121504347
+      },
+      {
+        "variable": "f_llantas_nuevas",
+        "importancia": 0.017107039537126355
+      },
+      {
+        "variable": "f_sin_choques",
+        "importancia": 0.016567020250723274
+      },
+      {
+        "variable": "f_mantenimiento",
+        "importancia": 0.013731918997107084
+      },
+      {
+        "variable": "precio_relativo",
+        "importancia": 0.013153326904532359
+      },
+      {
+        "variable": "f_excelente",
+        "importancia": 0.009643201542912294
+      },
+      {
+        "variable": "f_negociable",
+        "importancia": 0.005670202507232458
+      }
+    ]
+  },
+  "alertas": {
+    "justo": 399,
+    "sobrevalorado": 208,
+    "subvalorado": 193
+  }
+}

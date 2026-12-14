@@ -133,7 +133,7 @@ function paginacion(int $total, int $pagina, int $porPagina, array $params = [])
 function header_html(string $titulo, string $activo = ''): void
 {
     $menu = ['index' => 'Inicio', 'vehiculos' => 'Vehículos', 'usuarios' => 'Usuarios',
-             'transacciones' => 'Transacciones', 'catalogo' => 'Marcas y modelos'];
+             'transacciones' => 'Transacciones', 'catalogo' => 'Marcas y modelos', 'dashboard' => 'Dashboard'];
     $f = flash();
     echo '<!doctype html><html lang="es"><head><meta charset="utf-8">'
        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
