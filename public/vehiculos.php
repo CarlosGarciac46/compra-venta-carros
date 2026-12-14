@@ -34,9 +34,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['do'] ?? '') === 'save') {
     $st->execute([$idVend ?? 0]);
     if (!$st->fetchColumn()) $errores[] = 'Selecciona un vendedor activo válido.';
 
-    $st = $pdo->prepare('SELECT 1 FROM modelos WHERE id_modelo = ?');
+    $st = $pdo->prepare('SELECT tipo FROM modelos WHERE id_modelo = ?');
     $st->execute([$idMod ?? 0]);
-    if (!$st->fetchColumn()) $errores[] = 'Selecciona una marca y un modelo válidos.';
+    $tipoModelo = $st->fetchColumn();
+    if (!$tipoModelo) $errores[] = 'Selecciona una marca y un modelo válidos.';
 
     if (!preg_match('/^[A-Z]{3}-[0-9]{3,4}$/', $placa)) $errores[] = 'La placa debe tener el formato ABC-1234.';
     if ($anio === null || $anio < 1980 || $anio > (int)date('Y') + 1) $errores[] = 'El año debe estar entre 1980 y ' . ((int)date('Y') + 1) . '.';
@@ -48,7 +49,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['do'] ?? '') === 'save') {
     if (!isset(ESTADOS[$estado])) $errores[] = 'Estado inválido.';
     if ($ciudad === '' || mb_strlen($ciudad) > 60) $errores[] = 'La ciudad es obligatoria (máx. 60 caracteres).';
     if (mb_strlen($desc) > 1000) $errores[] = 'La descripción no puede superar 1000 caracteres.';
-    if ($foto !== '' && (!filter_var($foto, FILTER_VALIDATE_URL) || mb_strlen($foto) > 255)) $errores[] = 'La URL de la foto no es válida.';
+    $fotoAuto = ($foto === '' || str_starts_with($foto, 'auto.php?'));
+    if (!$fotoAuto && (!filter_var($foto, FILTER_VALIDATE_URL) || mb_strlen($foto) > 255)) $errores[] = 'La URL de la foto no es válida.';
 
     if ($errores) {
         $_SESSION['old'] = $_POST;
@@ -70,10 +72,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['do'] ?? '') === 'save') {
             $id = (int)$pdo->lastInsertId();
             $msg = "Vehículo #$id publicado correctamente.";
         }
-        // Foto principal (una URL): se reemplaza la principal existente
-        if ($foto !== '') {
+        if (!$fotoAuto) {
+            // Foto principal con URL propia: se reemplaza la principal existente
             $pdo->prepare('DELETE FROM fotos_vehiculo WHERE id_vehiculo = ? AND es_principal = 1')->execute([$id]);
             $pdo->prepare('INSERT INTO fotos_vehiculo (id_vehiculo, url, es_principal) VALUES (?, ?, 1)')->execute([$id, $foto]);
+        } else {
+            // Sin URL propia: las imágenes automáticas (auto.php) se ajustan al tipo y color actuales,
+            // y si el vehículo no tiene ninguna foto se le crea la principal.
+            $st = $pdo->prepare('SELECT id_foto, es_principal, url FROM fotos_vehiculo WHERE id_vehiculo = ?');
+            $st->execute([$id]);
+            $existentes = $st->fetchAll();
+            foreach ($existentes as $f) {
+                if (str_starts_with($f['url'], 'auto.php?')) {
+                    $vista = (int)$f['es_principal'] === 1 ? 1 : 2 + ((int)$f['id_foto'] % 2);
+                    $pdo->prepare('UPDATE fotos_vehiculo SET url = ? WHERE id_foto = ?')->execute([auto_url((string)$tipoModelo, $color, $vista), $f['id_foto']]);
+                }
+            }
+            if (!$existentes) {
+                $pdo->prepare('INSERT INTO fotos_vehiculo (id_vehiculo, url, es_principal) VALUES (?, ?, 1)')->execute([$id, auto_url((string)$tipoModelo, $color, 1)]);
+            }
         }
         $pdo->commit();
         flash($msg);
@@ -184,7 +201,8 @@ if ($action === 'form') {
                 </select></label>
         </div>
 
-        <label>URL de la foto principal <input type="url" name="foto_url" maxlength="255" placeholder="https://…" value="<?= e($v['foto_url'] ?? '') ?>"></label>
+        <?php $fotoForm = (string)($v['foto_url'] ?? ''); if (str_starts_with($fotoForm, 'auto.php?')) $fotoForm = ''; ?>
+        <label>URL de la foto principal (opcional) <input type="url" name="foto_url" maxlength="255" placeholder="https://… (vacío = imagen automática según tipo y color)" value="<?= e($fotoForm) ?>"></label>
         <label>Descripción <textarea name="descripcion" maxlength="1000" rows="4"><?= e($v['descripcion'] ?? '') ?></textarea></label>
 
         <div class="acciones">
@@ -194,6 +212,27 @@ if ($action === 'form') {
     </form>
     <?php
     footer_html();
+    exit;
+}
+
+/* ============================ SUGERENCIAS (JSON) ========================= */
+if ($action === 'sugerir') {
+    $q = trim((string)($_GET['q'] ?? ''));
+    $sug = [];
+    if ($q !== '') {
+        $like = addcslashes($q, '%_\\') . '%';
+        $st = $pdo->prepare('SELECT ma.nombre texto, COUNT(*) n FROM vehiculos v JOIN modelos mo ON mo.id_modelo = v.id_modelo
+                             JOIN marcas ma ON ma.id_marca = mo.id_marca WHERE ma.nombre LIKE ? GROUP BY ma.id_marca ORDER BY ma.nombre LIMIT 4');
+        $st->execute([$like]);
+        foreach ($st->fetchAll() as $r) $sug[] = ['texto' => $r['texto'], 'n' => (int)$r['n'], 'tipo' => 'Marca'];
+        $st = $pdo->prepare('SELECT CONCAT(ma.nombre, " ", mo.nombre) texto, COUNT(*) n FROM vehiculos v JOIN modelos mo ON mo.id_modelo = v.id_modelo
+                             JOIN marcas ma ON ma.id_marca = mo.id_marca
+                             WHERE mo.nombre LIKE ? OR CONCAT(ma.nombre, " ", mo.nombre) LIKE ? GROUP BY mo.id_modelo ORDER BY n DESC, texto LIMIT 8');
+        $st->execute([$like, $like]);
+        foreach ($st->fetchAll() as $r) $sug[] = ['texto' => $r['texto'], 'n' => (int)$r['n'], 'tipo' => 'Modelo'];
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($sug, JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -207,7 +246,15 @@ $pagina  = max(1, (int)($_GET['p'] ?? 1));
 $por     = 12;
 
 $where = []; $args = [];
-if ($q !== '') { $where[] = '(v.placa LIKE ? OR mo.nombre LIKE ? OR v.color LIKE ?)'; array_push($args, "%$q%", "%$q%", "%$q%"); }
+if ($q !== '') {
+    // Búsqueda por inicial: marca, modelo, "marca modelo" o placa que EMPIECEN con lo escrito
+    // (con "R" salen Renault, Rio, RAV4, Ranger...). El color solo se busca desde 3 letras.
+    $like = addcslashes($q, '%_\\') . '%';
+    $cond = 'ma.nombre LIKE ? OR mo.nombre LIKE ? OR CONCAT(ma.nombre, " ", mo.nombre) LIKE ? OR v.placa LIKE ?';
+    array_push($args, $like, $like, $like, $like);
+    if (mb_strlen($q) >= 3) { $cond .= ' OR v.color LIKE ?'; $args[] = $like; }
+    $where[] = "($cond)";
+}
 if ($marca)    { $where[] = 'ma.id_marca = ?'; $args[] = $marca; }
 if ($pmin !== null) { $where[] = 'v.precio >= ?'; $args[] = $pmin; }
 if ($pmax !== null) { $where[] = 'v.precio <= ?'; $args[] = $pmax; }
@@ -219,7 +266,7 @@ $from = "FROM vehiculos v JOIN modelos mo ON mo.id_modelo = v.id_modelo JOIN mar
 $st = $pdo->prepare("SELECT COUNT(*) $from"); $st->execute($args);
 $total = (int)$st->fetchColumn();
 $offset = ($pagina - 1) * $por;
-$st = $pdo->prepare("SELECT v.*, ma.nombre AS marca, mo.nombre AS modelo, CONCAT(u.nombre, ' ', u.apellido) AS vendedor,
+$st = $pdo->prepare("SELECT v.*, ma.nombre AS marca, mo.nombre AS modelo, mo.tipo AS tipo, CONCAT(u.nombre, ' ', u.apellido) AS vendedor,
         (SELECT url FROM fotos_vehiculo f WHERE f.id_vehiculo = v.id_vehiculo ORDER BY es_principal DESC, id_foto LIMIT 1) AS foto
         $from ORDER BY v.id_vehiculo DESC LIMIT $por OFFSET $offset");
 $st->execute($args);
@@ -228,11 +275,14 @@ $marcas = $pdo->query('SELECT id_marca, nombre FROM marcas ORDER BY nombre')->fe
 
 header_html('Vehículos', 'vehiculos');
 ?>
-<div class="titulo"><h1>Vehículos <small>(<?= number_format($total) ?>)</small></h1>
+<div class="titulo"><h1>Vehículos <small id="total">(<?= number_format($total) ?>)</small></h1>
     <a class="btn" href="vehiculos.php?action=form">+ Publicar vehículo</a></div>
 
 <form method="get" class="filtros">
-    <input name="q" placeholder="Buscar placa, modelo o color" value="<?= e($q) ?>">
+    <div class="buscador">
+        <input name="q" id="q" placeholder="Escribe una letra: R, T, C…  (marca, modelo o placa)" value="<?= e($q) ?>" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugerencias">
+        <ul id="sugerencias" class="sugerencias" role="listbox" hidden></ul>
+    </div>
     <select name="marca"><option value="">Todas las marcas</option>
         <?php foreach ($marcas as $m): ?><option value="<?= $m['id_marca'] ?>" <?= $marca === (int)$m['id_marca'] ? 'selected' : '' ?>><?= e($m['nombre']) ?></option><?php endforeach; ?></select>
     <input type="number" name="pmin" min="0" step="100" placeholder="Precio mín." value="<?= e($_GET['pmin'] ?? '') ?>">
@@ -243,10 +293,12 @@ header_html('Vehículos', 'vehiculos');
     <a class="btn sec" href="vehiculos.php">Limpiar</a>
 </form>
 
+<div id="resultados">
 <div class="grid">
-<?php foreach ($rows as $r): ?>
+<?php foreach ($rows as $r): $auto = auto_url($r['tipo'], $r['color'], 1); ?>
     <article class="card">
-        <div class="foto" style="background-image:url('<?= e($r['foto'] ?? '') ?>')"><span class="tag <?= e($r['estado']) ?>"><?= e(ESTADOS[$r['estado']]) ?></span></div>
+        <div class="foto"><img src="<?= e($r['foto'] ?: $auto) ?>" alt="<?= e($r['marca'] . ' ' . $r['modelo'] . ' ' . $r['anio']) ?>" loading="lazy"
+            onerror="this.onerror=null;this.src='<?= e($auto) ?>'"><span class="tag <?= e($r['estado']) ?>"><?= e(ESTADOS[$r['estado']]) ?></span></div>
         <div class="cuerpo">
             <h3><?= e($r['marca'] . ' ' . $r['modelo']) ?> <small><?= e($r['anio']) ?></small></h3>
             <p class="precio"><?= money($r['precio']) ?></p>
@@ -264,4 +316,5 @@ header_html('Vehículos', 'vehiculos');
 <?php endforeach; if (!$rows): ?><p class="vacio">No se encontraron vehículos con esos filtros.</p><?php endif; ?>
 </div>
 <?= paginacion($total, $pagina, $por, array_filter(['q' => $q, 'marca' => $marca, 'pmin' => $_GET['pmin'] ?? '', 'pmax' => $_GET['pmax'] ?? '', 'estado' => $estado], fn($x) => $x !== '' && $x !== null)) ?>
+</div>
 <?php footer_html();

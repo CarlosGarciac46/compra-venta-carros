@@ -55,6 +55,11 @@ FACTOR_MARCA = {"Toyota": 1.08, "Mazda": 1.02, "Honda": 1.04, "Suzuki": 1.0, "Ch
                 "Hyundai": 0.98, "Nissan": 0.97, "Ford": 0.95, "Volkswagen": 0.95, "Renault": 0.90,
                 "Mitsubishi": 0.97, "Peugeot": 0.88, "Jeep": 1.0, "Great Wall": 0.85}
 
+def slug_color(c):
+    """Nombre de color sin acentos ni mayúsculas (Marrón -> marron) para la URL de la imagen."""
+    return c.lower().replace("ó", "o").replace("á", "a").replace("é", "e").replace("í", "i").replace("ú", "u")
+
+
 NOMBRES = ["Carlos", "Juan", "Luis", "Pedro", "Jorge", "Andrés", "Diego", "Kevin", "Marco", "Fernando", "José",
            "Miguel", "Santiago", "Daniel", "Cristian", "Byron", "Washington", "Henry", "Edison", "Wilson",
            "María", "Ana", "Carmen", "Gabriela", "Verónica", "Daniela", "Paola", "Karen", "Lucía", "Sofía",
@@ -199,13 +204,15 @@ def main():
         pub_min = max(vend["reg"], datetime(2024, 1, 1))
         pub = pub_min + timedelta(seconds=random.randint(0, int((HOY - timedelta(days=20) - pub_min).total_seconds())))
         desc = f"{marca} {mnombre} {anio}, {km:,} km. ".replace(",", ".") + ". ".join(random.sample(EXTRAS, 3)) + "."
+        color = random.choices(COLORES, weights=PESOS_COLOR)[0]
         vehiculos.append(dict(id=vid, vend=vend, estado=estado, precio=precio, pub=pub))
         vehiculos[-1]["row"] = [str(vid), str(vend["id"]), str(mid), q(placa), str(anio), f"{precio:.2f}", str(km),
-                                q(random.choices(COLORES, weights=PESOS_COLOR)[0]), q(trans), q(comb), q(estado),
+                                q(color), q(trans), q(comb), q(estado),
                                 q(vend["ciudad"]), q(desc), q(dt(pub))]
         for n in range(random.randint(1, 3)):
             id_foto += 1
-            fotos.append([str(id_foto), str(vid), q(f"https://picsum.photos/seed/auto{vid}-{n + 1}/800/600"), "1" if n == 0 else "0"])
+            # Imagen de un carro del mismo tipo y color (public/auto.php); v=1 principal, 2 y 3 vistas alternas
+            fotos.append([str(id_foto), str(vid), q(f"auto.php?t={tipo}&c={slug_color(color)}&v={n + 1}"), "1" if n == 0 else "0"])
     sql.append(inserts("vehiculos", ["id_vehiculo", "id_vendedor", "id_modelo", "placa", "anio", "precio", "kilometraje", "color",
                                       "transmision", "combustible", "estado", "ciudad", "descripcion", "fecha_publicacion"],
                        [v["row"] for v in vehiculos]))

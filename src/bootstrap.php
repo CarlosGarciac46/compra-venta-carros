@@ -93,6 +93,18 @@ function to_decimal(string $v): ?float
     return preg_match('/^\d+(\.\d{1,2})?$/', $v) ? (float)$v : null;
 }
 
+/** Color sin acentos ni mayúsculas (Marrón -> marron), como lo espera public/auto.php. */
+function color_slug(string $color): string
+{
+    return strtolower(strtr($color, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'Á' => 'a', 'É' => 'e', 'Í' => 'i', 'Ó' => 'o', 'Ú' => 'u']));
+}
+
+/** URL de la imagen generada de un carro (tipo, color y vista 0-3). Ver public/auto.php. */
+function auto_url(string $tipo, string $color, int $vista = 1): string
+{
+    return 'auto.php?' . http_build_query(['t' => $tipo, 'c' => color_slug($color), 'v' => $vista]);
+}
+
 /** Barra de paginación simple. */
 function paginacion(int $total, int $pagina, int $porPagina, array $params = []): string
 {
