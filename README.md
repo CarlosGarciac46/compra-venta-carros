@@ -16,3 +16,13 @@ Si MySQL tiene contraseña: copiar `config/config.local.example.php` como `confi
 - `public/auto.php` genera la imagen (SVG) de un carro según su tipo y color
 - `docs/` diagrama entidad-relación, diccionario de datos y bitácora de IA
 - `public/` y `src/` código de la aplicación
+
+## Minería de datos y dashboard (CRISP-DM: fases 3 a 6)
+1. Con la base ya importada, instalar dependencias: `pip install -r mineria/requirements.txt`
+2. Entrenar y publicar resultados: `python mineria/entrenar_modelos.py`
+   (conexión por defecto de WAMP; para otra, definir `DB_URL`, p. ej. `mysql+pymysql://root:@127.0.0.1:3306/compraventa_carros`)
+3. Abrir http://localhost/compra-venta-carros/public/dashboard.php (opción **Dashboard** del menú).
+4. Tras registrar vehículos nuevos en el sistema, puntuarlos sin reentrenar: `python mineria/entrenar_modelos.py --actualizar`
+
+Contenido: `mineria/entrenar_modelos.py` (preparación, regresión, K-Means, clasificación, escritura de tablas `ml_*`),
+`mineria/resultados.json` (métricas), `mineria/modelos/` (modelos entrenados), `public/dashboard.php` y `docs/figuras/`.
