@@ -18,12 +18,17 @@ $ultimos = $pdo->query('SELECT v.id_vehiculo, v.anio, v.precio, ma.nombre marca,
 
 header_html('Inicio', 'index');
 ?>
-<h1>Sistema de compra y venta de carros</h1>
-<p class="lead">Panel general conectado a MySQL. Total de registros en la base de datos: <strong><?= number_format($total) ?></strong>.</p>
+<section class="hero">
+    <h1>Sistema de compra y venta de carros</h1>
+    <p>Panel general conectado a MySQL. Total de registros en la base de datos: <strong data-count="<?= $total ?>"><?= number_format($total) ?></strong>.</p>
+    <a class="btn" href="vehiculos.php">Ver vehículos</a>
+    <img class="auto" src="auto.php?t=suv&amp;c=rojo&amp;v=0" alt="" aria-hidden="true">
+    <div class="ruta"></div>
+</section>
 
 <div class="stats">
     <?php foreach ($tablas as $t => $nombre): ?>
-        <div class="stat"><span><?= number_format($conteos[$t]) ?></span><?= e($nombre) ?></div>
+        <div class="stat"><span data-count="<?= $conteos[$t] ?>"><?= number_format($conteos[$t]) ?></span><?= e($nombre) ?></div>
     <?php endforeach; ?>
 </div>
 
